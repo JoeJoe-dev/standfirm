@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BottomNav } from "@/components/BottomNav";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -25,7 +26,41 @@ const STORIES = [
   { name:"Zara M.",     story:"I got a business grant within 2 weeks. Incredible resource.",  avatar:"Z", color:"bg-teal/20 text-teal"     },
 ];
 
+type UserProfile = {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  age: string;
+  location: string;
+  situation: string;
+  completed?: boolean;
+};
+
 export default function Dashboard() {
+  const [user, setUser] = useState<UserProfile | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const stored = localStorage.getItem("standfirmUser");
+    if (!stored) return;
+
+    try {
+      setUser(JSON.parse(stored));
+    } catch (error) {
+      console.error("Failed to parse stored user profile", error);
+    }
+  }, []);
+
+  const profileComplete = Boolean(
+    user?.name && user?.email && user?.phone && user?.age && user?.location && user?.situation
+  );
+  const safetyScore = profileComplete ? "10 / 10" : "8.4 / 10";
+  const profileText = profileComplete ? "Your profile has been completed" : "Profile 80% complete";
+  const progressWidth = profileComplete ? "100%" : "80%";
+  const progressColor = profileComplete ? "bg-emerald-500" : "bg-coral";
+  const userName = user?.name || "Sarah";
+
   return (
     <div className="min-h-screen bg-lavender dark:bg-[#0f0a1e] pb-24">
       {/* ── Header hero ── */}
@@ -33,7 +68,7 @@ export default function Dashboard() {
         <div className="flex items-center justify-between mb-5">
           <div>
             <p className="text-white/60 text-sm font-medium">Good morning 🌸</p>
-            <h1 className="text-xl font-bold text-white font-display mt-0.5">Welcome back, Sarah</h1>
+            <h1 className="text-xl font-bold text-white font-display mt-0.5">Welcome back, {userName}</h1>
           </div>
           <div className="flex items-center gap-1">
             <button onClick={() => cs("Search")}
@@ -54,20 +89,20 @@ export default function Dashboard() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-white/60 text-xs font-medium">Your Safety Score</p>
-              <p className="text-2xl font-bold text-white font-display mt-0.5">8.4 / 10</p>
-              <p className="text-white/50 text-xs mt-0.5">Profile 80% complete</p>
+              <p className="text-2xl font-bold text-white font-display mt-0.5">{safetyScore}</p>
+              <p className="text-white/50 text-xs mt-0.5">{profileText}</p>
             </div>
             <div className="w-14 h-14 rounded-2xl bg-coral/25 flex items-center justify-center">
               <Shield size={28} className="text-coral" />
             </div>
           </div>
           <div className="mt-3 bg-white/10 rounded-full h-2">
-            <div className="bg-coral h-2 rounded-full" style={{width:"80%"}} />
+            <div className={`${progressColor} h-2 rounded-full`} style={{width:progressWidth}} />
           </div>
-          <button onClick={() => cs("Complete Profile")}
-            className="text-white/50 text-xs mt-1.5 hover:text-white/80 transition-colors text-left">
-            Complete your profile to improve your score →
-          </button>
+          <Link href="/profile"
+            className="text-white/50 text-xs mt-1.5 hover:text-white/80 transition-colors inline-flex">
+            {profileComplete ? "View your completed profile →" : "Complete your profile to improve your score →"}
+          </Link>
         </div>
       </div>
 

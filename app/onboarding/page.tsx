@@ -1,19 +1,59 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { Eye, EyeOff, Mail, Lock, User, Phone, ChevronRight, ChevronLeft } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cs } from "@/lib/comingSoon";
 
 type Step = "welcome" | "signup" | "profile";
 
+type OnboardingForm = {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  age: string;
+  location: string;
+  situation: string;
+};
+
+const defaultForm: OnboardingForm = { name:"", email:"", phone:"", password:"", age:"", location:"", situation:"" };
+
 export default function Onboarding() {
   const router = useRouter();
   const [step, setStep] = useState<Step>("welcome");
   const [showPass, setShowPass] = useState(false);
-  const [form, setForm] = useState({ name:"", email:"", phone:"", password:"", age:"", location:"", situation:"" });
-  const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
+  const [form, setForm] = useState<OnboardingForm>(defaultForm);
+
+  const saveProfile = (nextForm: OnboardingForm) => {
+    if (typeof window === "undefined") return;
+    localStorage.setItem("standfirmUser", JSON.stringify({
+      ...nextForm,
+      completed: Boolean(
+        nextForm.name && nextForm.email && nextForm.phone && nextForm.age && nextForm.location && nextForm.situation
+      ),
+    }));
+  };
+
+  const set = (k: string, v: string) => {
+    setForm(f => {
+      const next = { ...f, [k]: v };
+      saveProfile(next);
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const stored = localStorage.getItem("standfirmUser");
+    if (!stored) return;
+
+    try {
+      setForm(JSON.parse(stored));
+    } catch (error) {
+      console.error("Failed to load stored user profile", error);
+    }
+  }, []);
 
   const inputCls = "w-full bg-white dark:bg-[#1e1438] border-2 border-violet/20 dark:border-violet/35 focus:border-violet rounded-2xl px-4 py-3.5 text-sm font-medium placeholder:text-violet/40 transition-all text-slate-800 dark:text-slate-200 outline-none";
   const labelCls = "text-xs font-bold text-violet dark:text-violet-light uppercase tracking-wider";
